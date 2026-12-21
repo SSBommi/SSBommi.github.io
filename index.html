@@ -499,6 +499,7 @@
 
   .panel-media figure.wide { grid-column: 1 / -1; }
   .panel-media figure.diagram img { aspect-ratio: auto; background: #fff; }
+  .panel-body a { color: var(--accent); }
 
   .panel-media img,
   .panel-media video {
@@ -1630,7 +1631,7 @@
 
       <!-- 05 -->
       <div class="tabpanel" role="tabpanel" id="panel-5" aria-labelledby="tab-5" tabindex="0" hidden>
-        <h3 class="panel-title">MonARCH 12U CubeSat — Deployer Interface Structural FEA</h3>
+        <h3 class="panel-title">MonARCH 12U CubeSat — Structural FEA &amp; Thermal Modeling</h3>
         <p class="panel-role">LASSI, Laboratory for Advanced Space Systems at Illinois · Undergraduate Structures/Thermal Researcher · Sep 2025 – Present</p>
 
         <div class="panel-media">
@@ -1650,6 +1651,20 @@
             </a>
             <figcaption>Reference: the P-POD deployer a CubeSat launches from. The satellite is held by its four corner rails inside the tube and spring-ejected on orbit — that rail contact is the interface being modeled.</figcaption>
           </figure>
+          <figure class="wide diagram">
+            <a href="bolt-conductance-calculator.html" target="_blank" rel="noopener">
+              <img src="assets/img/lassi-bolt-calculator.jpg" width="1240" height="770"
+                   alt="Bolted joint conductance web calculator showing a joint conductance of 0.2072 W/K for an M3 bolt, the values to enter in Thermal Desktop, a plot of interface pressure falling from 40.9 MPa at the hole to zero at the separation radius, and a comparison against the AFRL range." loading="lazy">
+            </a>
+            <figcaption>The bolted joint conductance calculator I built, shown for an M3 bolt in 2 mm aluminum. Click to open the live calculator.</figcaption>
+          </figure>
+          <figure class="wide diagram">
+            <a href="assets/img/lassi-v2-vs-afrl.jpg" target="_blank" rel="noopener">
+              <img src="assets/img/lassi-v2-vs-afrl.jpg" width="1350" height="690"
+                   alt="Chart comparing my model's conductance per bolt with the AFRL large-thin and small-stiff values for five screw sizes; four of five model points fall inside the AFRL range, and 1/4-28 sits just below it." loading="lazy">
+            </a>
+            <figcaption>Checking the model against AFRL test data: four of five screw sizes land inside the AFRL range, close to the large-thin values.</figcaption>
+          </figure>
         </div>
 
         <div class="panel-body">
@@ -1660,6 +1675,12 @@
           <p><strong>What I rebuilt.</strong> I reconstructed the model in Siemens NX with the contact represented explicitly: CBUSH spring elements for compliant rail contact, CGAP contact elements for surfaces that can separate under load rather than staying bonded, and RBE3 multi-point constraints for distributing loads without artificially stiffening the structure. I developed force diagrams alongside it to characterize the loads the rail interface actually sees during launch.</p>
 
           <p><strong>The result.</strong> Tuning the CBUSH stiffness to 75 N/mm laterally and 100,000 N/mm axially reproduced physical contact behavior much more closely than the previous setup. The lateral value is deliberately soft and the axial value deliberately stiff, which is what the physical interface does: the rails resist axial motion almost rigidly while allowing some lateral give.</p>
+
+          <p><strong>New this semester: a bolted joint conductance calculator.</strong> At MonARCH's Critical Design Review, reviewers pointed out that some bolt conductances in our 1300-node thermal model came from AFRL test data while others had simply been linearly interpolated, with no basis in data or theory. I built a model that computes them from theory instead. It uses Fernlund's method for the contact pressure under the bolt head, integrates contact and radiation conductance across the joint, and checks itself by confirming the pressure integrates back to the bolt preload. It also outputs the values to enter in Thermal Desktop.</p>
+
+          <p><strong>Fixing the first version.</strong> The original V1 calculator gave non-physical results, most visibly more conductance for an M4 bolt than an M5. The pressure coefficients were wrong, so pressure never reached zero at the edge of the contact zone, and the force-balance constant passed through zero, so the M4 case was effectively carrying 6.4 times its preload. V2 rebuilds the force balance from the same pressure polynomial, extends the integration so no contact area is dropped, and adds the force check.</p>
+
+          <p><strong>Results.</strong> For 2 mm 6061-T6 plates, V2 gives 0.09 to 0.95 W/K per bolt from M2 to 1/4-28. Four of the five screws that can be matched to AFRL test data fall inside the AFRL range, and 1/4-28 sits 10% below it. I recommended V2 as the nominal value with the AFRL values as bounds for sensitivity runs, and documented the limits: the contact coefficient is not physically derived, and plate spreading and bolt conduction are not modeled, so V2 is a consistent baseline rather than a calibrated prediction. I also built a <a href="bolt-conductance-calculator.html" target="_blank" rel="noopener">web version of the calculator</a> that matches the Python script to four decimal places.</p>
 
           <p><strong>Also underway: extending the thermal model to VLEO.</strong> Below 400 km the air is thin enough that the Knudsen number can exceed the spacecraft's own length, so there is no boundary layer and no bow shock and Navier-Stokes stops applying — particles simply strike the surface at orbital velocity, deposit energy per the thermal accommodation coefficient, and reflect. The free molecular relation <em>Q</em> = ½ · α · ρ(t) · U(t)³ captures that, but velocity is cubed, so the answer is only as good as the density history, and ρ varies continuously along the orbit. Thermal Desktop cannot produce it: NRLMSISE-00 has ρ(t) but will not run inside the tool, while RadCAD correctly traces appendage shadowing and double-hit geometry but cannot vary density. The workable path is a static-density RadCAD case for the geometry effects, scaled by a time-dependent multiplier from NRLMSISE-00 and validated against an independent MATLAB calculation over several orbits. The environmental loads shift too — Earth fills most of the nadir hemisphere here, pushing view factors above 0.9, so albedo lands 300 to 400 W/m² on a nadir surface and Earth IR adds another 218 to 244 W/m² that never switches off even in eclipse, leaving a nadir radiator facing a 250 K sink instead of 4 K deep space. Atomic oxygen erodes Kapton and organic coatings on ram-facing surfaces on top of that, so the hot case has to run end-of-life absorptivity, and that degradation is often what decides whether the design closes.</p>
         </div>
@@ -1672,6 +1693,10 @@
               <li>Applied CBUSH, CGAP, and RBE3 elements to replace non-representative boundary conditions</li>
               <li>Derived stiffness values (75 N/mm lateral, 100,000 N/mm axial) matching contact behavior</li>
               <li>Developed force diagrams characterizing rail-interface launch loads</li>
+              <li>Built a bolted joint conductance model in Python (Fernlund pressure profile, contact and radiation conductance) to replace interpolated values flagged at CDR</li>
+              <li>Fixed the V1 calculator's pressure coefficients and force balance, and added a force self-check</li>
+              <li>Validated against AFRL test data and documented assumptions and limitations</li>
+              <li>Built a web calculator matching the Python model to four decimal places</li>
               <li>Build Thermal Desktop models for orbital temperature gradient and heat flux analysis</li>
               <li>Scoping how to extend the LEO thermal model to VLEO, where aerothermal heating dominates</li>
               <li>Evaluating NRLMSISE-00 and RadCAD approaches for time-varying free molecular heating</li>
@@ -1686,6 +1711,8 @@
               <li>Rarefied flow regimes and where continuum assumptions stop holding</li>
               <li>Orbital thermal environments — solar, albedo, Earth IR, and how view factors shift with altitude</li>
               <li>Reading primary literature to scope a problem the existing tooling does not cover</li>
+              <li>Thermal contact conductance and bolted joint mechanics</li>
+              <li>Debugging a model by checking it against physics, not just whether it runs</li>
             </ul>
           </div>
         </div>
@@ -1697,6 +1724,8 @@
           <span class="tag">Thermal Desktop</span>
           <span class="tag">RadCAD</span>
           <span class="tag">Orbital Thermal Analysis</span>
+          <span class="tag">Python</span>
+          <span class="tag">Contact Conductance</span>
           <span class="tag">Space Systems</span>
         </div>
       </div>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolted Joint Conductance</title>
+<meta name="claude:search" content="An engineering calculator for the thermal conductance of a bolted joint between two plates in vacuum. Pick a bolt size and plate material, adjust geometry and preload, and see the joint conductance, Thermal Desktop entry values, the interface pressure profile and a comparison with AFRL screw conductance guidelines. Also called a contact conductance or bolt thermal resistance calculator.">
+<style>
+/* Plain style at the user's request: black on white, Arial, thin grey rules, no colour. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#000000,#eeeeee);--line:light-dark(#bbbbbb,#555555);--mute:light-dark(#444444,#bbbbbb);--fill:light-dark(#999999,#888888);--shade:light-dark(#eeeeee,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Arial,Helvetica,sans-serif;font-weight:bold;line-height:1.15;margin:0}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input,textarea{font-family:Arial,Helvetica,sans-serif;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-bottom:0!important}
+header h1{font-size:26px}
+header p{margin:8px 0 0;max-width:68ch}
+</style>
+<header class="band"><div class="wrap">
+  <p style="margin:0 0 10px;font-size:14px"><a href="index.html#projects" style="color:inherit">&larr; Back to Sai Bommisetty's portfolio</a></p>
+  <h1>Bolted joint conductance</h1>
+  <p>Thermal conductance of one bolted joint between two plates in vacuum, using Fernlund's interface pressure profile. Built at LASSI for the MonARCH CubeSat thermal model. Results are nominal estimates, not calibrated predictions.</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.panel{padding:0}
+.panel h2{font-size:17px;margin-bottom:10px}
+.grp{border:0;margin:0 0 14px;padding:0}
+.grp legend{font-weight:bold;font-size:14px;margin-bottom:6px;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;margin-bottom:8px}
+.row label{font-size:14px}
+.unit{display:flex;align-items:center;border:1px solid var(--line);background:var(--bg)}
+.unit input{width:100%;border:0;background:transparent;padding:9px 4px 9px 8px;font-size:16px;text-align:right}
+.unit span{font-size:13px;color:var(--mute);padding-right:8px;white-space:nowrap}
+select{width:100%;min-height:40px;border:1px solid var(--line);background:var(--bg);padding:6px;font-size:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);cursor:pointer;font-size:15px}
+.btn.pri{font-weight:bold}
+.btn:hover{background:var(--shade)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<section class="band"><div class="wrap main" id="main">
+
+<form class="panel" id="form" autocomplete="off">
+  <h2>Joint inputs</h2>
+  <fieldset class="grp"><legend>Bolt</legend>
+    <div class="row"><label for="bolt">Preset</label><select id="bolt"></select></div>
+    <div class="row"><label for="ri">Hole radius r<sub>i</sub></label><div class="unit"><input id="ri" type="number" step="0.01" min="0.1"><span>mm</span></div></div>
+    <div class="row"><label for="rh">Washer radius r<sub>h</sub></label><div class="unit"><input id="rh" type="number" step="0.01" min="0.1"><span>mm</span></div></div>
+    <div class="row"><label for="F">Preload F<sub>bolt</sub></label><div class="unit"><input id="F" type="number" step="10" min="1"><span>N</span></div></div>
+    <div class="row"><label for="lf">Load factor</label><div class="unit"><input id="lf" type="number" step="0.05" min="0.05" max="1.5"><span>&times;</span></div></div>
+  </fieldset>
+  <fieldset class="grp"><legend>Plates</legend>
+    <div class="row"><label for="mat">Material</label><select id="mat"></select></div>
+    <div class="row"><label for="k">Conductivity k</label><div class="unit"><input id="k" type="number" step="1" min="0.1"><span>W/m&middot;K</span></div></div>
+    <div class="row"><label for="H">Hardness H<sub>0</sub></label><div class="unit"><input id="H" type="number" step="10" min="1"><span>MPa</span></div></div>
+    <div class="row"><label for="t">Thickness t</label><div class="unit"><input id="t" type="number" step="0.1" min="0.1"><span>mm</span></div></div>
+    <div class="row"><label for="Ro">R<sub>outer</sub></label><div class="unit"><input id="Ro" type="number" step="0.5" min="0.5"><span>mm</span></div></div>
+  </fieldset>
+  <fieldset class="grp"><legend>Radiation</legend>
+    <div class="row"><label for="eps">Emissivity (both)</label><div class="unit"><input id="eps" type="number" step="0.05" min="0.01" max="1"><span>&ndash;</span></div></div>
+    <div class="row"><label for="Th">Hot surface</label><div class="unit"><input id="Th" type="number" step="1"><span>&deg;C</span></div></div>
+    <div class="row"><label for="Tc">Cold surface</label><div class="unit"><input id="Tc" type="number" step="1"><span>&deg;C</span></div></div>
+    <div class="row"><label for="nb">Bolts on the edge</label><div class="unit"><input id="nb" type="number" step="1" min="1"><span>bolts</span></div></div>
+  </fieldset>
+  <div class="btns">
+    <button type="button" class="btn pri" id="add">Add to joint list</button>
+    <button type="button" class="btn" id="reset">Reset</button>
+  </div>
+  <p class="note">Accuracy: real clamp force is often 37 to 56% of the nominal preload (Fontenot 1968); try a load factor of 0.4 to 0.56 to bound it.</p>
+</form>
+
+<style>
+.res{display:grid;gap:28px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:stretch}
+.hero{padding:0}
+.hero .lab{font-size:15px;font-weight:bold}
+.big{font-size:clamp(32px,4vw,44px);margin:6px 0 4px}
+.big small{font-size:.45em;font-weight:normal;margin-left:6px}
+.split{font-size:14px;color:var(--mute)}
+.td{padding:0}
+.td h2{font-size:16px;margin-bottom:8px}
+.td dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px}
+.td dt{font-weight:bold}
+.td dd{margin:0}
+.warn{padding:0;font-size:15px;font-weight:bold}
+.warn:empty{display:none}
+.sticky{display:none}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;gap:10px;background:var(--bg);border-top:1px solid var(--ink);padding:10px 16px;font-weight:bold;z-index:5}}
+</style>
+<div class="res">
+  <div class="top">
+    <div class="hero">
+      <div class="lab">Joint conductance G</div>
+      <div class="big num" id="G">&ndash;<small>W/K</small></div>
+      <div class="split" id="split"></div>
+    </div>
+    <div class="td">
+      <h2>Enter in Thermal Desktop</h2>
+      <dl id="tdl"></dl>
+    </div>
+  </div>
+  <div class="warn" id="warn" role="status"></div>
+
+<style>
+.card{padding:0}
+.card h2{font-size:16px;margin-bottom:4px}
+.card .sub{font-size:14px;color:var(--mute);margin:0 0 10px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Arial,Helvetica,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:12px}
+.facts div{font-size:14px;color:var(--mute)}
+.facts b{display:block;font-size:17px;color:var(--ink);font-weight:bold}
+</style>
+  <div class="card">
+    <h2 id="figTitle">Interface pressure under the bolt</h2>
+    <div class="fig"><svg id="chart" role="img" aria-label="Interface pressure versus radius"></svg></div>
+    <div class="facts">
+      <div>Separation radius<b class="num" id="fsep"></b></div>
+      <div>Peak pressure<b class="num" id="fpk"></b></div>
+      <div>Average contact pressure<b class="num" id="fav"></b></div>
+      <div>Force check<b class="num" id="ff"></b></div>
+    </div>
+  </div>
+
+<style>
+.gauge{position:relative;height:56px;margin:30px 0 8px}
+.track{position:absolute;left:0;right:0;top:27px;height:1px;background:var(--line)}
+.rng{position:absolute;top:22px;height:12px;background:var(--shade);border:1px solid var(--ink)}
+.mk{position:absolute;top:0;width:0;height:56px;border-left:2px solid var(--ink)}
+.mk span{position:absolute;top:-22px;transform:translateX(-50%);font-weight:bold;font-size:14px;white-space:nowrap}
+.tick{position:absolute;top:38px;font-size:13px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.verdict{font-size:16px;margin:6px 0 0}
+</style>
+  <div class="card">
+    <h2>Compared with AFRL Table 3.8</h2>
+    <p class="sub" id="afrlSub"></p>
+    <div class="gauge" id="gauge"></div>
+    <p class="verdict" id="verdict"></p>
+  </div>
+</div>
+</div></section>
+<div class="sticky" id="sticky"><span>Joint G</span><span class="num" id="sG"></span></div>
+
+<style>
+.lst{}
+.lst h2{font-size:18px;margin-bottom:4px}
+.tw{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:bold;font-size:14px;border-bottom:1px solid var(--ink)}
+td button{min-height:32px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0 10px}
+textarea{width:100%;min-height:120px;margin-top:10px;font:13px Arial,Helvetica,sans-serif;border:1px solid var(--line);background:var(--bg);padding:8px}
+textarea[hidden]{display:none}
+</style>
+<section class="band lst"><div class="wrap">
+  <h2>Joint list</h2>
+  <div class="tw"><table id="tbl"><thead><tr><th>Joint</th><th>Plate</th><th>t (mm)</th><th>Preload (N)</th><th>G (W/K)</th><th>h full (W/m&sup2;K)</th><th>Area (mm&sup2;)</th><th>AFRL thin&ndash;stiff (W/K)</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="btns" style="margin-top:12px">
+    <button type="button" class="btn" id="copy">Copy as CSV</button>
+    <button type="button" class="btn" id="clear">Restore baseline list</button>
+  </div>
+  <textarea id="csvbox" hidden readonly aria-label="CSV of joint list"></textarea>
+  <p class="note">Accuracy: the contact term uses V2's coefficient 8.8&times;10<sup>&minus;4</sup>/&sigma; with &sigma; = 1 &micro;m, which is not physically derived, and plate spreading is not modelled. Treat results as nominal values between the AFRL bounds, not calibrated predictions.</p>
+  <p class="note">Maintenance: this page is a JavaScript copy of V2_Bolt_thermal_Conductnace_Calc.py. If the Python model is changed, the calculation in this page (the solve function) must be changed to match, and results checked against the Python output.</p>
+</div></section>
+
+<script>
+/* MAINTENANCE NOTE
+   This calculation is a JavaScript copy of V2_Bolt_thermal_Conductnace_Calc.py.
+   If the Python model changes (coefficients, contact term, radiation, integration
+   limits, presets), update solve() and the preset tables below to match, then
+   check the results against the Python output for M2 to M5 (baseline M3 = 0.2072 W/K,
+   M5 = 0.5809 W/K at 2 mm 6061-T6, R_outer 12 mm). */
+{
+const BOLTS={M2:{ri:1.10,rh:2.5,F:465},M3:{ri:1.60,rh:3.5,F:1100},M4:{ri:2.15,rh:4.5,F:2040},M5:{ri:2.65,rh:5.0,F:3200}};
+const MATS={Al6061:{k:167,H:950},SS316:{k:16,H:1500}};
+const AFRL={M2:{s:"2-56",stiff:0.21,thin:0.105},M3:{s:"4-40",stiff:0.26,thin:0.132},M4:{s:"8-32",stiff:0.80,thin:0.264},M5:{s:"10-32",stiff:1.32,thin:0.527}};
+const DEF={bolt:"M3",mat:"Al6061",t:2,Ro:12,lf:1,eps:0.8,Th:20,Tc:10,nb:1};
+const SB=5.670374e-8, SR=1e-6;
+const $=id=>document.getElementById(id);
+const fields=["ri","rh","F","lf","k","H","t","Ro","eps","Th","Tc","nb"];
+
+function simpson(f,a,b,n){if(b<=a)return 0;const h=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++)s+=f(a+i*h)*(i%2?4:2);return s*h/3;}
+
+function solve(p){
+  const ri=p.ri/1e3,rh=p.rh/1e3,t=p.t/1e3,Ro=p.Ro/1e3,F=p.F*p.lf,k=p.k,H=p.H*1e6;
+  const r0=(1.09*t+rh)/ri,rs=r0*ri;
+  const w=-(4/3)*(2*r0+1),x=2*r0*(r0+2),y=-4*r0**2,z=r0**3*(4-r0)/3;
+  const K=(r0**6-1)/6+w*(r0**5-1)/5+x*(r0**4-1)/4+y*(r0**3-1)/3+z*(r0**2-1)/2;
+  const V=F/(2*Math.PI*ri**2*K);
+  const P=r=>{if(r<ri||r>=rs)return 0;const q=r/ri;return Math.max(0,V*(q**4+w*q**3+x*q**2+y*q+z));};
+  const TA=p.Th+273.15,TB=p.Tc+273.15,e=p.eps;
+  const Cr=SB*(TA+TB)*(TA**2+TB**2)/(1/e+1/e-1);
+  const ha=r=>{const pr=P(r);return pr>0?(8.8e-4/SR)*k*(pr/H)**0.95:0;};
+  const re=Math.max(Ro,rs);
+  const Gc=simpson(r=>(ha(r)+Cr)*2*Math.PI*r,ri,rs,4000);
+  const Gg=re>rs?Cr*Math.PI*(re**2-rs**2):0;
+  const Fc=simpson(r=>P(r)*2*Math.PI*r,ri,rs,4000);
+  const G=Gc+Gg,Af=Math.PI*(re**2-ri**2),Ac=Math.PI*(rs**2-ri**2);
+  const warn=[];
+  if(rs>Ro)warn.push(`The contact zone (${(rs*1e3).toFixed(2)} mm) is wider than R_outer (${p.Ro} mm), so neighbouring bolts' contact zones overlap. The integral was extended to r_sep.`);
+  if(Math.abs(Fc-F)/F>1e-3)warn.push(`Force check failed: pressure integrates to ${Fc.toFixed(1)} N, not ${F.toFixed(1)} N.`);
+  if(r0<=1.05)warn.push("Washer radius is at or inside the hole radius; check r_h and r_i.");
+  return {P,ri,rh,rs,re,Ro,G,Gc,Gg,Fc,F,Af,Ac,hf:G/Af,hc:G/Ac,Pmax:P(ri),Pavg:F/Ac,warn};
+}
+
+function read(){const p={};for(const f of fields){p[f]=parseFloat($(f).value);}p.bolt=$("bolt").value;p.mat=$("mat").value;return p;}
+function valid(p){return fields.every(f=>Number.isFinite(p[f]))&&p.ri>0&&p.rh>p.ri&&p.t>0&&p.Ro>0&&p.F>0&&p.lf>0&&p.k>0&&p.H>0&&p.eps>0&&p.eps<=1&&p.nb>=1;}
+const f=(v,d)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+let cur=null;
+function render(){
+  const p=read();
+  try{localStorage.setItem("bjc-in",JSON.stringify(p));}catch(e){}
+  if(!valid(p)){$("warn").textContent="Some inputs are missing or out of range. Washer radius must be larger than hole radius, and emissivity between 0 and 1.";return;}
+  const r=solve(p);cur={p,r};
+  $("G").innerHTML=`${f(r.G,4)}<small>W/K</small>`;
+  $("sG").textContent=`${f(r.G,4)} W/K`;
+  $("split").textContent=`Contact zone ${f(r.Gc,4)} W/K + gap radiation ${f(r.Gg,5)} W/K`;
+  const nb=Math.round(p.nb);
+  $("tdl").innerHTML=
+    `<dt>Conductor</dt><dd class="num">G = ${f(r.G,4)} W/K per bolt</dd>`+
+    (nb>1?`<dt>Edge, ${nb} bolts</dt><dd class="num">G = ${f(r.G*nb,4)} W/K</dd>`:"")+
+    `<dt>Contactor</dt><dd>h = <span class="num">${f(r.hf,1)} W/m&sup2;K</span> over <span class="num">${f(r.Af*1e6,1)} mm&sup2;</span> (r<sub>i</sub> to ${f(r.re*1e3,2)} mm)</dd>`+
+    `<dt>Contact zone</dt><dd>h = <span class="num">${f(r.hc,1)} W/m&sup2;K</span> over <span class="num">${f(r.Ac*1e6,1)} mm&sup2;</span> (r<sub>i</sub> to r<sub>sep</sub>)</dd>`;
+  $("warn").textContent=r.warn.join(" ");
+  $("fsep").textContent=`${f(r.rs*1e3,2)} mm`;
+  $("fpk").textContent=`${f(r.Pmax/1e6,1)} MPa`;
+  $("fav").textContent=`${f(r.Pavg/1e6,1)} MPa`;
+  $("ff").textContent=`${f(r.Fc,1)} N`;
+  gauge(p,r);draw();
+}
+
+function gauge(p,r){
+  const a=AFRL[p.bolt];const g=$("gauge");
+  if(!a){$("afrlSub").textContent="AFRL Table 3.8 has values for the M2 to M5 presets only (closest inch screw sizes).";g.innerHTML="";$("verdict").textContent="";return;}
+  $("afrlSub").textContent=`Closest AFRL screw: ${a.s}. Accuracy: AFRL values do not state torque, thickness or finish, so treat them as a range.`;
+  const mx=Math.max(a.stiff*1.25,r.G*1.12),x=v=>Math.min(100,v/mx*100);
+  g.innerHTML=`<div class="track"></div><div class="rng" style="left:${x(a.thin)}%;width:${x(a.stiff)-x(a.thin)}%"></div>`+
+    `<div class="tick" style="left:${x(a.thin)}%">thin ${a.thin}</div><div class="tick" style="left:${x(a.stiff)}%">stiff ${a.stiff}</div>`+
+    `<div class="mk" style="left:${x(r.G)}%"><span>V2 ${f(r.G,3)}</span></div>`;
+  let v;
+  if(p.mat!=="Al6061")v="AFRL values are for typical aluminium structure; this joint uses another plate material, so compare with care.";
+  else if(r.G<a.thin)v=`V2 is ${Math.round((1-r.G/a.thin)*100)}% below the large-thin value.`;
+  else if(r.G>a.stiff)v=`V2 is ${Math.round((r.G/a.stiff-1)*100)}% above the small-stiff value.`;
+  else v=`V2 falls inside the AFRL range, closer to ${(r.G-a.thin)<(a.stiff-r.G)?"large thin":"small stiff"}.`;
+  $("verdict").textContent=v;
+}
+
+const svg=$("chart");
+function draw(){
+  if(!cur)return;const r=cur.r;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const narrow=W<520,mL=narrow?40:56,mR=16,mT=34,mB=44;
+  const xm=r.re*1e3*1.06,ym=r.Pmax/1e6*1.18||1;
+  const X=v=>mL+v/xm*(W-mL-mR),Y=v=>H-mB-v/ym*(H-mT-mB);
+  const ri=r.ri*1e3,rs=r.rs*1e3,rh=r.rh*1e3,re=r.re*1e3,Ro=r.Ro*1e3;
+  let pts=[];const n=120;for(let i=0;i<=n;i++){const rr=ri+(rs-ri)*i/n;pts.push(`${X(rr).toFixed(1)},${Y(r.P(rr/1e3)/1e6).toFixed(1)}`);}
+  const area=`M${X(ri)},${Y(0)} L${pts.join(" L")} L${X(rs)},${Y(0)} Z`;
+  const step=xm>20?5:xm>8?2:1;let ticks="";for(let v=0;v<=xm;v+=step){if(narrow&&(v/step)%2)continue;ticks+=`<text x="${X(v)}" y="${H-mB+20}" text-anchor="middle">${v}</text>`;}
+  const ys=niceStep(ym);let yt="";for(let v=0;v<=ym;v+=ys){yt+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--shade)"/><text x="${mL-6}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(1)}</text>`;}
+  const vline=(v,lab,dy,col)=>`<line x1="${X(v)}" x2="${X(v)}" y1="${mT-14+dy+6}" y2="${H-mB}" stroke="${col}" stroke-dasharray="4 4"/><text x="${X(v)}" y="${mT-14+dy}" text-anchor="middle">${lab}</text>`;
+  svg.innerHTML=
+   `<rect x="${X(0)}" y="${mT}" width="${X(ri)-X(0)}" height="${H-mT-mB}" fill="var(--shade)"/>`+
+   ``+
+   yt+`<path d="${area}" fill="var(--fill)" stroke="var(--ink)"/>`+
+   `<line x1="${mL}" x2="${W-mR}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)"/>`+ticks+
+   `<text x="${(mL+W-mR)/2}" y="${H-6}" text-anchor="middle">Radius from bolt centre (mm)</text>`+
+   `<text x="${mL}" y="${mT-18}" text-anchor="start" ${narrow?'opacity="0"':""}>MPa</text>`+
+   vline(rh,"r_h",14,"var(--mute)")+vline(rs,"r_sep",0,"var(--ink)")+(Ro<re-0.01?vline(Ro,"R_outer",14,"var(--ink)"):"")+
+   (X(re)-X(rs)>70?`<text x="${(X(rs)+X(re))/2}" y="${Y(ym*0.5)}" text-anchor="middle">gap: radiation</text>`:"")+
+   (X(ri)-X(0)>26?`<text x="${(X(0)+X(ri))/2}" y="${Y(ym*0.2)}" text-anchor="middle">hole</text>`:"");
+}
+function niceStep(m){const raw=m/4,p=10**Math.floor(Math.log10(raw)),q=raw/p;return (q<1.5?1:q<3?2:q<7?5:10)*p;}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function setBolt(b){const v=BOLTS[b];if(v){$("ri").value=v.ri;$("rh").value=v.rh;$("F").value=v.F;}}
+function setMat(m){const v=MATS[m];if(v){$("k").value=v.k;$("H").value=v.H;}}
+function load(p){$("bolt").value=p.bolt;$("mat").value=p.mat;for(const k of fields)if(p[k]!==undefined)$(k).value=p[k];}
+function defaults(){const b=BOLTS[DEF.bolt],m=MATS[DEF.mat];load({...DEF,ri:b.ri,rh:b.rh,F:b.F,k:m.k,H:m.H});}
+
+$("bolt").innerHTML=Object.keys(BOLTS).map(b=>`<option value="${b}">${b}</option>`).join("")+`<option value="custom">Custom</option>`;
+$("mat").innerHTML=Object.keys(MATS).map(m=>`<option value="${m}">${m==="Al6061"?"Al 6061-T6":"SS 316"}</option>`).join("")+`<option value="custom">Custom</option>`;
+$("bolt").addEventListener("change",e=>{setBolt(e.target.value);render();});
+$("mat").addEventListener("change",e=>{setMat(e.target.value);render();});
+for(const id of ["ri","rh","F"])$(id).addEventListener("input",()=>{const b=BOLTS[$("bolt").value];if(b&&+$(id).value!==b[id])$("bolt").value="custom";});
+for(const id of ["k","H"])$(id).addEventListener("input",()=>{const m=MATS[$("mat").value];if(m&&+$(id).value!==m[id])$("mat").value="custom";});
+$("form").addEventListener("input",render);
+$("form").addEventListener("submit",e=>e.preventDefault());
+$("reset").addEventListener("click",()=>{defaults();render();});
+
+/* joint list */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function baseline(){return ["M2","M3","M4","M5"].map(b=>{const v=BOLTS[b],m=MATS.Al6061;return {name:`${b} baseline`,p:{...DEF,bolt:b,ri:v.ri,rh:v.rh,F:v.F,k:m.k,H:m.H}};});}
+let list;try{list=JSON.parse(localStorage.getItem("bjc-list"))||baseline();}catch(e){list=baseline();}
+function saveList(){try{localStorage.setItem("bjc-list",JSON.stringify(list));}catch(e){}}
+function rowData(j){const r=solve(j.p),a=AFRL[j.p.bolt];return {j,r,a};}
+function renderList(){
+  const rows=list.map(rowData);
+  document.querySelector("#tbl tbody").innerHTML=rows.map(({j,r,a},i)=>`<tr><td>${esc(j.name)}</td><td>${esc(j.p.mat)}</td><td class="num">${f(j.p.t,1)}</td><td class="num">${f(j.p.F*j.p.lf,0)}</td><td class="num"><b>${f(r.G,4)}</b></td><td class="num">${f(r.hf,1)}</td><td class="num">${f(r.Af*1e6,1)}</td><td class="num">${a?`${a.thin}&ndash;${a.stiff}`:"&ndash;"}</td><td><button type="button" data-i="${i}" aria-label="Remove ${esc(j.name)}">Remove</button></td></tr>`).join("")||`<tr><td colspan="9">No joints in the list yet.</td></tr>`;
+}
+$("tbl").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;list.splice(+b.dataset.i,1);saveList();renderList();});
+$("add").addEventListener("click",()=>{const p=read();if(!valid(p))return;const nm=`${p.bolt==="custom"?"Custom":p.bolt}, ${p.t} mm ${p.mat==="custom"?"custom":p.mat}${p.lf!==1?`, ${p.lf}× load`:""}`;list.push({name:nm,p});saveList();renderList();});
+$("clear").addEventListener("click",()=>{list=baseline();saveList();renderList();});
+function csv(){const h="joint,bolt,material,t_mm,R_outer_mm,preload_N,G_WK,h_full_Wm2K,A_full_mm2,h_contact_Wm2K,A_contact_mm2,r_sep_mm,P_max_MPa,AFRL_thin_WK,AFRL_stiff_WK";
+  return [h,...list.map(rowData).map(({j,r,a})=>[`"${j.name.replace(/"/g,'""')}"`,j.p.bolt,j.p.mat,j.p.t,j.p.Ro,(j.p.F*j.p.lf).toFixed(1),r.G.toFixed(5),r.hf.toFixed(2),(r.Af*1e6).toFixed(2),r.hc.toFixed(2),(r.Ac*1e6).toFixed(2),(r.rs*1e3).toFixed(3),(r.Pmax/1e6).toFixed(2),a?a.thin:"",a?a.stiff:""].join(","))].join("\n");}
+$("copy").addEventListener("click",async()=>{const t=csv(),box=$("csvbox");box.value=t;try{await navigator.clipboard.writeText(t);$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy as CSV",1600);}catch(e){box.hidden=false;box.select();}});
+
+/* start */
+let saved=null;try{saved=JSON.parse(localStorage.getItem("bjc-in"));}catch(e){}
+if(saved&&valid(saved))load(saved);else defaults();
+render();renderList();
+}
+</script>
+</body>
+</html>

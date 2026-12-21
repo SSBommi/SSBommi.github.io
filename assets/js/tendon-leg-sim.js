@@ -93,7 +93,7 @@ export function mount(root) {
 
   // Camera
   const camera = new THREE.PerspectiveCamera(32, 1, 5, 5000);
-  const target = new THREE.Vector3(0, -105, 0);
+  const target = new THREE.Vector3(0, -95, 0);
   function placeCamera() {
     const r = 860, az = Math.PI - 0.6, el = 0.16;
     camera.position.set(target.x + r * Math.cos(el) * Math.sin(az), target.y + r * Math.sin(el), target.z + r * Math.cos(el) * Math.cos(az));
@@ -110,7 +110,31 @@ export function mount(root) {
 
   // Pose
   let theta = 0, dz = 0;
-  function footDrop(th) { return -FOOT_DROP * (1 - Math.cos(th)); }
+  // Ground contact: hip drop needed to keep the lowest point of the shin on the floor.
+  // Uses the real shin mesh once loaded (table every 1 deg), else a point-foot estimate.
+  let contact = null;
+  function buildContact(geo) {
+    const pos = geo.attributes.position, n = pos.count, step = Math.max(1, Math.floor(n / 4000));
+    contact = new Float32Array(181);
+    for (let d = 0; d <= 180; d++) {
+      const t = d * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+      let lo = Infinity;
+      for (let i = 0; i < n; i += step) {
+        const x = pos.getX(i), zr = pos.getZ(i) - KNEE_Z;
+        const z = -x * s + zr * c;
+        if (z < lo) lo = z;
+      }
+      contact[d] = lo;
+    }
+    const base = contact[0];
+    for (let d = 0; d <= 180; d++) contact[d] = contact[d] - base;   // 0 at a straight leg
+  }
+  function footDrop(th) {
+    const d = Math.max(0, Math.min(180, th * 180 / Math.PI));
+    if (!contact) return -FOOT_DROP * (1 - Math.cos(th));
+    const i = Math.floor(d), f = d - i, a = contact[i], b = contact[Math.min(180, i + 1)];
+    return -(a + (b - a) * f);   // negative: hip lowers as the knee bends
+  }
   function setPose(th, hipZ, label) {
     theta = th; dz = hipZ;
     kneePivot.rotation.y = th;
@@ -141,18 +165,28 @@ export function mount(root) {
       const k = seg(t, 1.75, 2.6);
       return [-6 * D * Math.exp(-4 * k) * Math.cos(9 * k) * (1 - k), LIFT];
     } },
-    jump: { dur: 4.2, label: 'Jump on the rail', f(t) {
-      const crouch = 60 * D;
-      if (t < 1.3) { const th = crouch * ease(seg(t, 0.2, 1.3)); return [th, footDrop(th)]; }
-      if (t < 1.6) return [crouch, footDrop(crouch)];
-      if (t < 1.75) { const k = seg(t, 1.6, 1.75); const th = crouch * (1 - k); return [th, footDrop(th)]; }
-      // ballistic flight to about 80 mm (within the 5-10 cm target), then land and absorb
-      const g = 9810, h = 80, v0 = Math.sqrt(2 * g * h), tf = 2 * v0 / g;
-      const tt = t - 1.75;
-      if (tt < tf) return [6 * D * Math.sin(Math.PI * tt / tf), v0 * tt - 0.5 * g * tt * tt];
-      const k = seg(tt, tf, tf + 0.8);
-      const th = 35 * D * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.2);
-      return [Math.max(0, th), footDrop(Math.max(0, th))];
+    jump: { dur: 4.6, label: 'Jump on the rail', f(t) {
+      const crouch = 65 * D;
+      // 1. stand, 2. crouch and load the spring, 3. latched
+      if (t < 0.3) return [0, 0, 'Standing'];
+      if (t < 1.3) { const th = crouch * ease(seg(t, 0.3, 1.3)); return [th, footDrop(th), 'Crouching: tendon winds, spring loads']; }
+      if (t < 1.7) return [crouch, footDrop(crouch), 'Latched: spring energy stored'];
+      // 4. latch releases: knee snaps straight, foot stays on the floor
+      const tr = 0.12;
+      if (t < 1.7 + tr) { const k = seg(t, 1.7, 1.7 + tr); const th = crouch * (1 - k * k); return [th, footDrop(th), 'Release: spring drives the knee straight']; }
+      // 5. flight to about 90 mm (target 5-10 cm): tuck slightly, then extend for landing
+      const g = 9810, h = 90, v0 = Math.sqrt(2 * g * h), tf = 2 * v0 / g;
+      const tt = t - (1.7 + tr);
+      if (tt < tf) {
+        const u = tt / tf;
+        const th = 18 * D * Math.sin(Math.PI * Math.min(1, u * 1.25));
+        return [Math.max(0, th), v0 * tt - 0.5 * g * tt * tt, 'Flight'];
+      }
+      // 6. land: knee absorbs to 40 deg, then stands back up
+      const tl = tt - tf;
+      if (tl < 0.22) { const k = ease(seg(tl, 0, 0.22)); const th = 40 * D * k; return [th, footDrop(th), 'Landing: knee absorbs the impact']; }
+      const k = ease(seg(tl, 0.32, 1.1)); const th = 40 * D * (1 - k);
+      return [th, footDrop(th), k < 1 ? 'Standing back up' : 'Standing'];
     } },
   };
 
@@ -160,25 +194,28 @@ export function mount(root) {
   function play(name) {
     const m = motions[name]; if (!m) return;
     if (reduce) { const [th, z] = m.f(m.dur * 0.45); setPose(th, z, m.label + ' (still frame, reduced motion)'); render(); return; }
+    if (slider) slider.blur();
     active = m; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(loop);
   }
   function loop(now) {
     raf = 0;
     if (active) {
       const t = (now - t0) / 1000;
-      const [th, z] = active.f(Math.min(t, active.dur));
-      setPose(th, z, active.label);
+      const [th, z, lab] = active.f(Math.min(t, active.dur));
+      setPose(th, z, lab || active.label);
       if (t >= active.dur) active = null;
     }
     render();
     if (active) raf = requestAnimationFrame(loop);
   }
   function render() { resize(); renderer.render(scene, camera); }
+  // Jump to a given time in a motion (used for still frames and testing).
+  root.legSimSeek = (name, t) => { const m = motions[name]; if (!m) return; active = null; const [th, z, lab] = m.f(t); setPose(th, z, lab || m.label); render(); };
 
   root.querySelectorAll('[data-motion]').forEach(b => b.addEventListener('click', () => play(b.dataset.motion)));
   if (slider) slider.addEventListener('input', () => {
     active = null; const th = (+slider.value) * D;
-    setPose(th, footDrop(th), 'Manual: foot on the ground');
+    setPose(th, LIFT, 'Manual: leg lifted, knee driven by the tendon');
     render();
   });
   new ResizeObserver(render).observe(canvas);
@@ -193,6 +230,7 @@ export function mount(root) {
   let left = parts.length;
   parts.forEach(([n, parent, mat]) => loader.load(`${base}/${n}.stl`, geo => {
     geo.computeVertexNormals();
+    if (n === 'shin') buildContact(geo);
     parent.add(new THREE.Mesh(geo, mat));
     if (--left === 0) { root.classList.add('ready'); setPose(0, LIFT, 'Ready'); render(); }
   }, undefined, () => { root.classList.add('failed'); }));

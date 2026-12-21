@@ -502,6 +502,7 @@
   .panel-media img,
   .panel-media video {
     width: 100%;
+    height: auto;
     aspect-ratio: 4 / 3;
     object-fit: contain;
     display: block;
@@ -1307,7 +1308,7 @@
 <!-- Projects -->
 <section id="projects">
   <p class="section-label">Projects</p>
-  <h2 class="section-title reveal">Five systems,<br>built and tested.</h2>
+  <h2 class="section-title reveal">Eight systems,<br>built and tested.</h2>
 
   <div class="projects-tabs reveal">
 
@@ -1331,6 +1332,18 @@
       <button class="tab" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1">
         <span class="tab-num">05</span>
         <span class="tab-name">MonARCH CubeSat</span>
+      </button>
+      <button class="tab" role="tab" id="tab-6" aria-controls="panel-6" aria-selected="false" tabindex="-1">
+        <span class="tab-num">06</span>
+        <span class="tab-name">TerraTrek</span>
+      </button>
+      <button class="tab" role="tab" id="tab-7" aria-controls="panel-7" aria-selected="false" tabindex="-1">
+        <span class="tab-num">07</span>
+        <span class="tab-name">Tendon-Driven Leg</span>
+      </button>
+      <button class="tab" role="tab" id="tab-8" aria-controls="panel-8" aria-selected="false" tabindex="-1">
+        <span class="tab-num">08</span>
+        <span class="tab-name">Talon Arm</span>
       </button>
     </div>
 
@@ -1684,6 +1697,177 @@
           <span class="tag">RadCAD</span>
           <span class="tag">Orbital Thermal Analysis</span>
           <span class="tag">Space Systems</span>
+        </div>
+      </div>
+
+      <!-- 06 -->
+      <div class="tabpanel" role="tabpanel" id="panel-6" aria-labelledby="tab-6" tabindex="0" hidden>
+        <h3 class="panel-title">TerraTrek — Stair-Climbing Linkage Robot</h3>
+        <p class="panel-role">ME 370, Mechanical Design I · Design Team Member · Sep – Dec 2026</p>
+
+        <div class="panel-body">
+          <p><strong>The challenge.</strong> Build a walking robot that climbs a staircase of 37 mm rises and 80 mm runs using linkages, not wheels, on a $60 budget.</p>
+
+          <p><strong>Project 1: a hand-cranked walker.</strong> We started with a hand-cranked rack pusher on Grashof crank-rocker four-bar legs. In simulation it advanced 160 mm, two full steps, per crank turn, with a 57.5° minimum transmission angle and about 73 mN·m of peak crank torque.</p>
+
+          <p><strong>Project 2: a motorized walker.</strong> The second robot is a motorized twin-frame walker with four four-bar linkages on two axles, kept in phase by a worm gear and a timing belt, plus an 8-slot Geneva mechanism that drops seeds as it walks. In simulation it climbs six stair courses and 1:4 and 1:6 ramps at about 0.9 N·m of peak torque. Parts were laser-cut from plywood and acrylic and 3D-printed in PLA at Makerworks.</p>
+
+          <p><strong>What broke, and what fixed it.</strong> The first build failed in practice even though the CAD looked right. We went back to the model, reworked the design, and rebuilt it, and the second prototype climbed the stair and ramp courses.</p>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel-col">
+            <h4>What I did</h4>
+            <ul>
+              <li>Linkage design and position, velocity, and acceleration (PVA) analysis</li>
+              <li>Design for assembly (DFA) on laser-cut and 3D-printed parts</li>
+              <li>Tolerance stack-ups across the frame and drivetrain</li>
+              <li>Reworked the CAD after the first build failed and helped rebuild the prototype</li>
+            </ul>
+          </div>
+          <div class="panel-col">
+            <h4>Skills gained</h4>
+            <ul>
+              <li>Grashof criteria and transmission angle as real design constraints</li>
+              <li>Synchronizing multiple linkages with gears and belts</li>
+              <li>Intermittent motion with a Geneva mechanism</li>
+              <li>Why a model that works in simulation can still fail on the bench</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-tags">
+          <span class="tag">Four-Bar Linkages</span>
+          <span class="tag">Kinematic Analysis</span>
+          <span class="tag">DFA</span>
+          <span class="tag">Laser Cutting</span>
+          <span class="tag">3D Printing</span>
+        </div>
+      </div>
+
+      <!-- 07 -->
+      <div class="tabpanel" role="tabpanel" id="panel-7" aria-labelledby="tab-7" tabindex="0" hidden>
+        <h3 class="panel-title">Tendon-Driven Robotic Leg Test Platform</h3>
+        <p class="panel-role">Personal Project · Designer &amp; Builder · Dec 2026 – Present · In progress</p>
+
+        <div class="panel-body">
+          <p><strong>The idea.</strong> Most hobby robot legs put the motor right at the joint, which makes the leg heavy and slow to swing. This leg moves the actuator up to the hip and drives the joints through tendons, so the leg itself stays light and can kick and jump faster and more efficiently.</p>
+
+          <p><strong>The drive.</strong> I sized the tendon drive using pulley ratios for mechanical advantage and added springs to store energy before each jump, aiming for real jump performance on a budget under $100. The leg is 3D printed.</p>
+
+          <p><strong>Control and simulation.</strong> The leg runs on an ESP32, with AS5600 magnetic sensors measuring each joint angle and PID control on the joints. In parallel I'm building the leg in MuJoCo to compare a hand-tuned controller against a reinforcement-learning controller, then test both on the real hardware to see how far the simulation is from reality.</p>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel-col">
+            <h4>What I'm doing</h4>
+            <ul>
+              <li>Designing the 3D-printed, tendon-actuated leg with a hip-mounted actuator</li>
+              <li>Sizing the drive with pulley-ratio mechanical advantage and spring energy storage</li>
+              <li>Building ESP32 PID joint control with AS5600 magnetic angle sensing</li>
+              <li>Building a MuJoCo model to compare hand-tuned and RL jump controllers</li>
+            </ul>
+          </div>
+          <div class="panel-col">
+            <h4>What I'm learning</h4>
+            <ul>
+              <li>Trading leg inertia against drive complexity</li>
+              <li>Storing and releasing energy for dynamic motion</li>
+              <li>Closed-loop joint control on a microcontroller</li>
+              <li>The gap between simulation and real hardware</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-tags">
+          <span class="tag">ESP32</span>
+          <span class="tag">PID Control</span>
+          <span class="tag">MuJoCo</span>
+          <span class="tag">Reinforcement Learning</span>
+          <span class="tag">Tendon Actuation</span>
+          <span class="tag">3D Printing</span>
+        </div>
+      </div>
+
+      <!-- 08 -->
+      <div class="tabpanel" role="tabpanel" id="panel-8" aria-labelledby="tab-8" tabindex="0" hidden>
+        <h3 class="panel-title">Talon — Robotic Arm for Autonomous Pipeline Repair</h3>
+        <p class="panel-role">Project Lumyn (AIAA) · Manufacturing &amp; Fabrication Team Member · Aug 2026 – Present</p>
+
+        <div class="panel-media">
+          <figure class="wide">
+            <video src="assets/img/talon-testarm-vision-demo.mp4"
+                   poster="assets/img/talon-testarm-vision-poster.jpg"
+                   width="1000" height="624"
+                   controls muted loop playsinline preload="none"
+                   aria-label="Overhead camera view of the white 3D-printed Talon test arm on a bench, with an overlay outlining a target block and two yellow reference marks while the arm swings toward the block."></video>
+            <figcaption>Out-of-water testing on the Talon test arm. The camera overlay outlines the target block, marks two reference points, and reports the arm angle and path error as the arm moves.</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/img/talon-testarm-cad.jpg" target="_blank" rel="noopener">
+              <img src="assets/img/talon-testarm-cad.jpg" width="1100" height="825"
+                   alt="CAD render of the Talon test arm assembly: a vertical stand on a base plate holding a slotted arm with a geared gripper at the end." loading="lazy">
+            </a>
+            <figcaption>The test arm assembly used for out-of-water testing.</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/img/talon-arm-cad.jpg" target="_blank" rel="noopener">
+              <img src="assets/img/talon-arm-cad.jpg" width="1100" height="825"
+                   alt="CAD render of the current Talon arm mounted beneath a rounded, torpedo-shaped vehicle hull, with a gripper at the tip." loading="lazy">
+            </a>
+            <figcaption>Current CAD: the Talon arm mounted under the vehicle hull.</figcaption>
+          </figure>
+        </div>
+
+        <div class="panel-body">
+          <p><strong>Talon.</strong> Talon is the robotic arm I designed and fabricated for autonomous pipeline repair. Before taking it underwater, we built a test arm assembly to try the arm and its gripper out of the water, with a camera tracking the target and the arm's motion. The current CAD mounts Talon under the vehicle hull.</p>
+
+          <p><strong>Leader-follower drone and rover.</strong> As practice for the team's autonomy work, we built a leader-follower system pairing a drone with a rover. I helped develop the rover, working on parts of its build.</p>
+
+          <p><strong>Vehicle hardware.</strong> On the manufacturing and fabrication team I also work on hull and propeller design for long-range missions, evaluate modular tool-bay concepts that can carry sensors, robotic arms, or other payloads, explore BLDC motors for propulsion, source materials, and support 3D-printed fabrication.</p>
+        </div>
+
+        <div class="panel-media">
+          <figure>
+            <video src="assets/img/lumyn-rover-drive.mp4"
+                   poster="assets/img/lumyn-rover-poster.jpg"
+                   width="540" height="960"
+                   controls muted loop playsinline preload="none"
+                   aria-label="A black tracked rover with antennas and a pan-tilt camera driving across a concrete floor marked with orange tape."></video>
+            <figcaption>The rover from the leader-follower drone and rover system, driving during testing.</figcaption>
+          </figure>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel-col">
+            <h4>What I did</h4>
+            <ul>
+              <li>Designed and fabricated the Talon arm for pipeline repair</li>
+              <li>Tested the arm out of the water on a dedicated test assembly</li>
+              <li>Helped develop the rover for a leader-follower drone and rover system</li>
+              <li>Designing hull and propeller systems for long-range missions</li>
+              <li>Evaluating modular tool-bay concepts and BLDC propulsion</li>
+              <li>Sourcing materials and supporting 3D-printed fabrication</li>
+            </ul>
+          </div>
+          <div class="panel-col">
+            <h4>Skills gained</h4>
+            <ul>
+              <li>Taking a mechanism from CAD to a fabricated, tested part</li>
+              <li>Testing hardware out of its real environment before committing to it</li>
+              <li>Designing hardware that has to work alongside another robot</li>
+              <li>Designing for modularity so payloads can change</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-tags">
+          <span class="tag">Robotic Arm</span>
+          <span class="tag">Gripper Design</span>
+          <span class="tag">Computer Vision</span>
+          <span class="tag">Mobile Robotics</span>
+          <span class="tag">Multi-Robot Systems</span>
+          <span class="tag">3D Printing</span>
         </div>
       </div>
 

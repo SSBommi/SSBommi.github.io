@@ -500,6 +500,24 @@
   .panel-media figure.wide { grid-column: 1 / -1; }
   .panel-media figure.diagram img { aspect-ratio: auto; background: #fff; }
   .panel-body a { color: var(--accent); }
+  .leg-sim { border: 1px solid var(--border); background: #0d0d0d; margin: 0 0 32px; }
+  .leg-sim-view { position: relative; }
+  .leg-sim canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 620px; }
+  .leg-sim-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; margin: 0; pointer-events: none; }
+  .leg-sim.ready .leg-sim-msg { display: none; }
+  .leg-sim.failed .leg-sim-msg { display: flex; }
+  .leg-sim-controls { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .leg-sim-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .leg-btn { font: inherit; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); background: transparent; border: 1px solid var(--border); padding: 10px 14px; min-height: 40px; cursor: pointer; }
+  .leg-btn:hover, .leg-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .leg-slider { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); min-width: 200px; flex: 1; }
+  .leg-slider input { accent-color: var(--accent); width: 100%; }
+  .leg-readout { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 20px; margin: 0; }
+  .leg-readout dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .leg-readout dd { margin: 0; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .leg-mode { width: 100%; margin: 0; font-size: 12px; color: var(--accent); }
+  .leg-sim-note { margin: 0; padding: 12px 20px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+  @media (max-width: 640px) { .leg-readout { grid-template-columns: repeat(2, auto); } }
 
   .panel-media img,
   .panel-media video {
@@ -1820,45 +1838,78 @@
 
       <!-- 07 -->
       <div class="tabpanel" role="tabpanel" id="panel-7" aria-labelledby="tab-7" tabindex="0" hidden>
-        <h3 class="panel-title">Tendon-Driven Robotic Leg Test Platform</h3>
-        <p class="panel-role">Personal Project · Designer &amp; Builder · Dec 2026 – Present · In progress</p>
+        <h3 class="panel-title">Tendon-Driven Robotic Leg Test Stand</h3>
+        <p class="panel-role">Personal Project · Designer &amp; Builder · Dec 2026 – Present · Build in progress</p>
+
+        <div class="leg-sim" id="leg-sim" data-models="assets/models/tendon-leg">
+          <div class="leg-sim-view">
+            <canvas aria-label="Interactive 3D model of the tendon-driven leg on its test rail. Use the buttons or the knee angle slider to move it."></canvas>
+            <p class="leg-sim-msg">Loading the 3D model…</p>
+          </div>
+          <div class="leg-sim-controls">
+            <div class="leg-sim-buttons">
+              <button type="button" class="leg-btn" data-motion="bend">Range of motion</button>
+              <button type="button" class="leg-btn" data-motion="kick">Kick</button>
+              <button type="button" class="leg-btn" data-motion="jump">Jump</button>
+            </div>
+            <label class="leg-slider">Knee angle, foot on the ground
+              <input type="range" min="0" max="120" step="1" value="0">
+            </label>
+            <dl class="leg-readout" aria-live="off">
+              <div><dt>Knee</dt><dd data-out="knee">0°</dd></div>
+              <div><dt>Servo spool</dt><dd data-out="spool">0°</dd></div>
+              <div><dt>Tendon pulled</dt><dd data-out="tendon">0.0 mm</dd></div>
+              <div><dt>Hip height</dt><dd data-out="hip">0 mm</dd></div>
+            </dl>
+            <p class="leg-mode" data-out="mode">Loading CAD…</p>
+          </div>
+          <p class="leg-sim-note">Interactive 3D model built from my CAD assembly. The yellow line is the tendon and the orange line is the return spring. Motion follows the design geometry and targets (150 mm thigh and shin, 2.5:1 pulley, 5–10 cm jump goal). It's an animation of the design, not test data.</p>
+        </div>
 
         <div class="panel-body">
-          <p><strong>The idea.</strong> Most hobby robot legs put the motor right at the joint, which makes the leg heavy and slow to swing. This leg moves the actuator up to the hip and drives the joints through tendons, so the leg itself stays light and can kick and jump faster and more efficiently.</p>
+          <p><strong>The idea.</strong> Most hobby robot legs put the motor right at the joint, which makes the leg heavy and slow to swing. This leg moves the actuator up to the hip and drives the knee through a tendon, so the leg itself stays light. A spring stores energy for kicks and jumps, like an Achilles tendon. The end goal is a validated leg module that becomes the building block for a hopping robot, a biped, or a tendon-driven arm.</p>
 
-          <p><strong>The drive.</strong> I sized the tendon drive using pulley ratios for mechanical advantage and added springs to store energy before each jump, aiming for real jump performance on a budget under $100. The leg is 3D printed.</p>
+          <p><strong>The design.</strong> The leg is five 3D-printed parts from a parametric CadQuery model. An MG996R servo in the hip block winds a braided Dyneema tendon onto an 8 mm spool, which runs down the thigh and around a 20 mm knee pulley, a 2.5:1 reduction. A return spring between thigh and shin straightens the leg, and a second servo releases a latch to dump stored spring energy into a kick or jump. An AS5600 magnetic sensor reads the knee angle and a microswitch in the foot detects ground contact, all on an ESP32.</p>
 
-          <p><strong>Control and simulation.</strong> The leg runs on an ESP32, with AS5600 magnetic sensors measuring each joint angle and PID control on the joints. In parallel I'm building the leg in MuJoCo to compare a hand-tuned controller against a reinforcement-learning controller, then test both on the real hardware to see how far the simulation is from reality.</p>
+          <p><strong>Why a test stand.</strong> The hip block slides on two vertical 8 mm rods, so the leg can only move up and down. Every test is repeatable and nothing falls over, which matters more than looks at this stage. The whole build is about $85–105 in bought parts, aiming for under $100.</p>
+
+          <p><strong>Testing and control.</strong> I wrote a 12-test plan that runs in order, from fit and friction to static strength, step response, kicking, jumping, landing, and endurance, and each test has a pass criterion tied to a design target. Control software grows in four stages: open-loop logging at 200 Hz, closed-loop PID on the knee with feedforward for the spring, scripted crouch, kick, jump, and soft-landing motions, and finally a MuJoCo model matched to the real leg to train a jump policy and compare it with the hand-tuned jump. None of the tests have run yet. The numbers below are first estimates that get replaced with measured values.</p>
         </div>
 
         <div class="panel-grid">
           <div class="panel-col">
-            <h4>What I'm doing</h4>
+            <h4>Design targets</h4>
             <ul>
-              <li>Designing the 3D-printed, tendon-actuated leg with a hip-mounted actuator</li>
-              <li>Sizing the drive with pulley-ratio mechanical advantage and spring energy storage</li>
-              <li>Building ESP32 PID joint control with AS5600 magnetic angle sensing</li>
-              <li>Building a MuJoCo model to compare hand-tuned and RL jump controllers</li>
+              <li>Knee range 0–120°, held within ±2° by PID</li>
+              <li>About 60 N usable tendon force and 1.2 N·m at the knee</li>
+              <li>About 8 N push at the foot</li>
+              <li>About 135°/s knee speed from the servo alone</li>
+              <li>Jump at least 5 cm on the rail, stretch goal 10 cm</li>
+              <li>Kick foot speed of 1 m/s or more</li>
+              <li>About 200 g moving mass on the rail</li>
             </ul>
           </div>
           <div class="panel-col">
-            <h4>What I'm learning</h4>
+            <h4>What I'm doing</h4>
             <ul>
-              <li>Trading leg inertia against drive complexity</li>
-              <li>Storing and releasing energy for dynamic motion</li>
-              <li>Closed-loop joint control on a microcontroller</li>
-              <li>The gap between simulation and real hardware</li>
+              <li>Designed the parametric CadQuery model of the leg and test stand</li>
+              <li>Sized the tendon drive, pulley ratio, and spring energy for each target</li>
+              <li>Specified the electronics, wiring, and power path on an ESP32</li>
+              <li>Wrote a 12-test plan with pass criteria and a risk list with fallbacks</li>
+              <li>Building the leg, then PID control, then a MuJoCo jump policy</li>
             </ul>
           </div>
         </div>
 
         <div class="panel-tags">
+          <span class="tag">CadQuery</span>
+          <span class="tag">Tendon Actuation</span>
           <span class="tag">ESP32</span>
           <span class="tag">PID Control</span>
+          <span class="tag">AS5600</span>
           <span class="tag">MuJoCo</span>
           <span class="tag">Reinforcement Learning</span>
-          <span class="tag">Tendon Actuation</span>
-          <span class="tag">3D Printing</span>
+          <span class="tag">Test Planning</span>
         </div>
       </div>
 
@@ -2122,6 +2173,21 @@
 
   reveals.forEach(function (el) { observer.observe(el); });
 })();
+</script>
+
+<script type="module">
+  // Load the tendon-leg 3D model only when its tab is first opened.
+  const legPanel = document.getElementById('panel-7');
+  const legRoot = document.getElementById('leg-sim');
+  let legStarted = false;
+  function startLeg() {
+    if (legStarted || !legPanel || legPanel.hidden) return;
+    legStarted = true;
+    import('./assets/js/tendon-leg-sim.js')
+      .then(m => m.mount(legRoot))
+      .catch(() => { legRoot.classList.add('failed'); legRoot.querySelector('.leg-sim-msg').textContent = 'The 3D model could not load in this browser.'; });
+  }
+  if (legPanel) { new MutationObserver(startLeg).observe(legPanel, { attributes: true, attributeFilter: ['hidden'] }); startLeg(); }
 </script>
 
 </body>

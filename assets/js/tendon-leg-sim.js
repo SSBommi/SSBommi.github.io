@@ -24,7 +24,14 @@ export function mount(root) {
   const slider = root.querySelector('input[type="range"]');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) {
+    root.classList.add('failed');
+    const msg = root.querySelector('.leg-sim-msg');
+    if (msg) msg.textContent = 'The interactive model needs WebGL, which this browser has turned off. Showing a still render instead.';
+    return;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x0d0d0d);
 
